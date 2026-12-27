@@ -20,8 +20,16 @@ class ConsumerTest(SampleProject):
         self.assertEqual(process.returncode, status, process.stdout + process.stderr)
         return process.stdout + process.stderr
 
+    def test_help_and_errors_use_public_command(self):
+        self.assertIn("skill-evals ", self.cli("--help").splitlines()[0])
+        self.assertIn("skill-evals run ", self.cli("run", "--help").splitlines()[0])
+        self.assertIn("skill-evals run ", self.cli("run", status=2))
+        self.assertIn("skill-evals list", self.cli("run", "unknown", "--dry-run", status=2))
+
     def test_package_has_guide_and_default_templates(self):
-        self.assertIn("name: evaluating-skills", self.cli("guide"))
+        guide = self.cli("guide")
+        self.assertIn("name: evaluating-skills", guide)
+        self.assertIn("skill-evals list", guide)
         self.assertIn("read-only", self.cli("list"))
         self.assertIn("跳过仓库", self.cli("check"))
         self.assertFalse((self.evals / "projects/workspace").exists())

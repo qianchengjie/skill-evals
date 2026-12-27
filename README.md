@@ -1,20 +1,17 @@
 # skill-evals
 
-从被测仓库读取 Skill 和题库，在 Harbor 隔离环境中执行，保存可复查的行为证据和版本摘要。框架随 Python 包发布通用工作区、默认 Codex 配置和 `evaluating-skills` 指引。被测仓库维护用例、判据、专用项目及其验证器。
+从被测仓库读取 Skill 和题库，在 Harbor 隔离环境中执行，保存可复查的行为证据和版本摘要。框架随 Python 包发布通用工作区、默认 Codex 配置和评测指引。被测仓库维护用例、判据、专用项目及其验证器。
 
 ## 接入仓库
 
-在 macOS 或 Linux 上准备 Git、uv（含 uvx）和本私库的 GitHub SSH 读取权限。用完整提交号固定框架。可在框架检出目录用 `git rev-parse HEAD` 查询，或在 GitHub 的提交页复制。将下列入口保存为被测仓库可执行的 `scripts/eval`，填入选定的提交号。
+在 macOS 或 Linux 上准备 Git、uv（含 `uvx`）和本私库的 GitHub SSH 读取权限。用完整提交号固定框架。可在框架检出目录用 `git rev-parse HEAD` 查询，或在 GitHub 的提交页复制。将下方的 `<完整提交号>` 替换为选定版本，在被测仓库根目录运行。
 
 ```sh
-#!/bin/sh
-set -eu
-cd "$(dirname "$0")/.."
-rev='<完整提交号>'
-exec uvx --python 3.12 --from "git+ssh://git@github.com/qianchengjie/skill-evals.git@$rev" skill-evals "$@"
+SKILL_EVALS_SOURCE='git+ssh://git@github.com/qianchengjie/skill-evals.git@<完整提交号>'
+uvx --python 3.12 --from "$SKILL_EVALS_SOURCE" skill-evals --help
 ```
 
-入口在被测仓库根目录启动。首次运行时 uv 拉取指定提交并准备 Python 环境，无需额外检出框架。若需要接入仓库内的 Agent，可在 `.agents/skills/evaluating-skills/SKILL.md` 注册内部入口，要求会话先读 `./scripts/eval guide` 返回的当前版本指引。将 `/.eval-results/` 加入被测仓库的 `.gitignore`，避免将原始记录提交到 Git。
+首次运行时 uv 拉取指定提交并准备 Python 环境，无需额外检出框架。可在被测仓库的 `AGENTS.md` 中写明固定版本和调用方式。下文示例在同一终端运行，帮助和正文中的 `skill-evals` 命令省略了 `uvx --python 3.12 --from "$SKILL_EVALS_SOURCE"` 前缀。将 `/.eval-results/` 加入被测仓库的 `.gitignore`，避免将原始记录提交到 Git。
 
 ### 最小题库
 
@@ -56,17 +53,17 @@ skills = ["task-review", "rules-review"]
 在被测仓库运行以下命令。列题和预检无需模型凭据。若有 `scripts/validate-all.sh`，`check` 还会调用它并传入 `--skills-only` 以及选定的本仓 Skill 名单。
 
 ```sh
-./scripts/eval guide
-./scripts/eval list
-./scripts/eval check
-./scripts/eval duplicates review
-./scripts/eval run review --dry-run
-./scripts/eval compare review --base HEAD --dry-run
+uvx --python 3.12 --from "$SKILL_EVALS_SOURCE" skill-evals guide
+uvx --python 3.12 --from "$SKILL_EVALS_SOURCE" skill-evals list
+uvx --python 3.12 --from "$SKILL_EVALS_SOURCE" skill-evals check
+uvx --python 3.12 --from "$SKILL_EVALS_SOURCE" skill-evals duplicates review
+uvx --python 3.12 --from "$SKILL_EVALS_SOURCE" skill-evals run review --dry-run
+uvx --python 3.12 --from "$SKILL_EVALS_SOURCE" skill-evals compare review --base HEAD --dry-run
 ```
 
-执行前启动带 Compose 的 Docker，运行 `./scripts/eval setup`。用 `./scripts/eval run review --agent nop` 检查空操作，带参考解的自定义任务可用 `--agent oracle`。这两种运行都不调用模型。正式运行 `./scripts/eval run review` 会消耗模型额度。使用本地 Codex 登录时设置 `CODEX_FORCE_AUTH_JSON=1`，也可指定 `CODEX_AUTH_JSON_PATH` 或 `OPENAI_API_KEY`。只运行可信题目和代码，避免把凭据写入仓库。
+执行前启动带 Compose 的 Docker，运行 `skill-evals setup`。用 `skill-evals run review --agent nop` 检查空操作，带参考解的自定义任务可用 `--agent oracle`。这两种运行都不调用模型。正式运行 `skill-evals run review` 会消耗模型额度。使用本地 Codex 登录时设置 `CODEX_FORCE_AUTH_JSON=1`，也可指定 `CODEX_AUTH_JSON_PATH` 或 `OPENAI_API_KEY`。只运行可信题目和代码，避免把凭据写入仓库。
 
-`--task` 可重复选题，`--samples` 指定采样次数，`--changed-since` 按被测仓库的 Git 变更缩小范围。退出码 0 表示机器检查通过，1 表示确定性断言失败，2 表示配置、执行或采集异常。通过文件终态检查仍需独立审查者对照题面、公开轨迹和判据，在 `report.md` 中按样本编号用 `record` 登记行为结论。完整命令和适用范围见 `./scripts/eval guide` 和各子命令的 `--help`。
+`--task` 可重复选题，`--samples` 指定采样次数，`--changed-since` 按被测仓库的 Git 变更缩小范围。退出码 0 表示机器检查通过，1 表示确定性断言失败，2 表示配置、执行或采集异常。通过文件终态检查仍需独立审查者对照题面、公开轨迹和判据，在 `report.md` 中按样本编号用 `record` 登记行为结论。完整命令和适用范围见 `skill-evals guide` 和各子命令的 `--help`。
 
 默认结果位于被测仓库 `.eval-results/<Skill>/<批次>/`，可用 `SKILL_EVAL_HOME` 指向仓库外路径。提取证据成功后删除本批临时输入和原始 Job，指定 `--harbor-keep-jobs` 才可用 `view`、`regrade`。保留报告和证据供本地复查。对外分享前检查敏感信息，正式批次可只提交 `run_config.json` 和 `result.json`。
 
@@ -81,4 +78,4 @@ uv build --wheel
 uv run --no-project --isolated --python 3.12 --with dist/skill_evals-0.1.0-py3-none-any.whl python -I -B -m unittest discover -s tests -v
 ```
 
-从被测仓库目录运行 `uvx --python 3.12 --from /path/to/skill-evals skill-evals list` 可验证本地框架。发布后在消费仓库更新入口的完整提交号，复查清单、预检、参考解和空操作。
+从被测仓库目录运行 `uvx --no-cache --python 3.12 --from /path/to/skill-evals skill-evals --help` 可验证本地源码，避免复用同一路径的旧构建。发布后在消费仓库更新 `SKILL_EVALS_SOURCE` 的完整提交号，复查清单、预检、参考解和空操作。

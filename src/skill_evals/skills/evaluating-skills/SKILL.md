@@ -7,7 +7,7 @@ metadata:
 
 # Skill 评测
 
-围绕用户要判断的行为，选择能回答问题且消耗最少的评测。在被测仓库根目录运行 `./scripts/eval list`，核对被测 Skill、题目和覆盖边界。先查阅该仓库提供的 `evals/README.md`，了解环境、示例和结果管理。
+围绕用户要判断的行为，选择能回答问题且消耗最少的评测。在被测仓库根目录运行 `skill-evals list`，核对被测 Skill、题目和覆盖边界。通过 `uvx` 调用时，沿用被测仓库指定的 Python 版本和框架来源。查阅该仓库的 `AGENTS.md` 和 `evals/README.md`，了解环境、示例和结果管理。
 
 ## 保存回归题
 
@@ -17,7 +17,7 @@ metadata:
 
 ## 选题与成本
 
-以下命令省略 `./scripts/eval`。先用 `history <Skill>` 查已评版本。只关心一项行为时按题名运行。套件名默认选中全部题目，可重复传 `--task` 选取子集。仅作为依赖出现时说明缺少的直接证据。
+以下子命令省略 `skill-evals` 前缀。先用 `history <Skill>` 查已评版本。只关心一项行为时按题名运行。套件名默认选中全部题目，可重复传 `--task` 选取子集。仅作为依赖出现时说明缺少的直接证据。
 
 | 用户目标 | 命令 |
 | --- | --- |
@@ -27,7 +27,7 @@ metadata:
 | 比较版本 | 基线兼容时 `compare <目标> --reuse <批次>`，需跑两组时用 `--base <Git 引用>` |
 | 对照显式使用 Skill 的效果 | 有独立显式调用行的任务用 `compare <目标> --without-skill` |
 
-例如，先用 `./scripts/eval compare <题名> --without-skill --dry-run` 查看显式调用题的对照成本。
+例如，先用 `skill-evals compare <题名> --without-skill --dry-run` 查看显式调用题的对照成本。
 
 新增试验前加 `--dry-run`，核对题目、配置、复用与新增次数。缺少用量时说明未知。只要求预检或离线分析时到此交付。确认复用的是指定版本的工作区组及当前指定的模型配置。复用失败时说明原因与重跑成本。按授权范围和预算运行，需要 Viewer 或重评时加 `--harbor-keep-jobs`。
 

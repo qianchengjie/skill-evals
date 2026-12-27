@@ -36,9 +36,13 @@ def positive(value):
 
 
 def arguments():
-    parser = argparse.ArgumentParser(prog="./scripts/eval", description="用 Harbor 评测 Skill 行为")
+    parser = argparse.ArgumentParser(
+        prog="skill-evals",
+        description="在被测仓库根目录用 Harbor 评测 Skill 行为。",
+        epilog="先用 skill-evals list 查看题目，再用 skill-evals run <题名> --dry-run 预检。",
+    )
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("guide", help="显示当前框架版本的 evaluating-skills 使用指引")
+    commands.add_parser("guide", help="查看选题、运行、版本比较和行为审查指引")
     commands.add_parser("list", help="检查并列出评测套件、项目和题目")
     checks = commands.add_parser("check", help="检查套件、调用策略和本地资源")
     checks.add_argument("skill", nargs="?", type=identifier)

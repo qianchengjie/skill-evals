@@ -349,4 +349,4 @@ def resolve(suites, target):
     for suite in suites.values():
         if target == suite.name or target in suite.tasks:
             return suite
-    raise ValueError(f"没有对应的套件或题目 {target}，可用 ./scripts/eval list 查看")
+    raise ValueError(f"没有对应的套件或题目 {target}，可用 skill-evals list 查看")
