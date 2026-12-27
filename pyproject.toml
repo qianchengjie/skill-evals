@@ -1,0 +1,13 @@
+[project]
+name = "skill-evals"
+version = "0.1.0"
+description = "在 Skills 仓库中运行 Harbor 评测、保留行为证据并比较版本"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+skill-evals = "skill_evals.runner:cli"
+
+[build-system]
+requires = ["uv_build>=0.9,<1"]
+build-backend = "uv_build"
