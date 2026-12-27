@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""阻止将含有非 GitHub noreply 邮箱的提交推送到远端。"""
+import re
+import subprocess
+import sys
+
+
+GIT = ["git", "--no-replace-objects"]
+NOREPLY = re.compile(rb"(?:\d+\+)?[a-z0-9_-]+(?:\[bot\])?@users\.noreply\.github\.com", re.I)
+
+
+def check_commits(local, remote):
+    # 新引用或本地缺少远端旧对象时，检查可达的全部提交。
+    revisions = [local]
+    if remote.strip("0") and subprocess.run(
+        [*GIT, "cat-file", "-e", remote], stderr=subprocess.DEVNULL
+    ).returncode == 0:
+        revisions.append("^" + remote)
+
+    # 小写 %ae 和 %ce 读取原始邮箱，不使用 .mailmap 中的显示地址。
+    result = subprocess.run(
+        [*GIT, "rev-list", "--no-commit-header", "--format=%H%x00%ae%x00%ce", *revisions, "--"],
+        stdout=subprocess.PIPE,
+    )
+    if result.returncode:
+        sys.exit("无法检查提交邮箱，已阻止推送。")
+
+    for row in result.stdout.splitlines():
+        oid, author, committer = row.split(b"\0")
+        invalid = []
+        if not NOREPLY.fullmatch(author):
+            invalid.append("作者")
+        if committer != b"noreply@github.com" and not NOREPLY.fullmatch(committer):
+            invalid.append("提交者")
+        if invalid:
+            sys.exit(f"已阻止推送。提交 {oid[:12].decode()} 的{'和'.join(invalid)}邮箱"
+                     "未使用 GitHub noreply 地址。请修正该提交后再推送。")
+
+
+for update in sys.stdin:
+    _, local_oid, _, remote_oid = update.split()
+    if local_oid.strip("0"):  # 删除远端引用时没有待推送的提交。
+        check_commits(local_oid, remote_oid)
